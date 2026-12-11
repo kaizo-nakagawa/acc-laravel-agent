@@ -1,0 +1,53 @@
+# acc/laravel-agent
+
+Mengirim error, aktivitas (login/logout/gagal login + event kustom), statistik route per jam, dan heartbeat dari aplikasi Laravel 11–13 (PHP 8.2+) ke Apps Command Center.
+
+## Pemasangan
+
+```bash
+composer require acc/laravel-agent
+php artisan acc:install
+```
+
+Isi `.env`. Tokennya dibuat di ACC: halaman aplikasi → Environment → ikon kunci (Token agent).
+
+```dotenv
+ACC_ENDPOINT=https://acc.example.co.id
+ACC_TOKEN=acc_xxxxxxxx
+ACC_RELEASE=${SOURCE_COMMIT}   # opsional: commit SHA atau tag yang dideploy
+```
+
+Scheduler harus berjalan (`schedule:run` lewat cron, atau `schedule:work`). Package mendaftarkan `acc:flush` setiap menit. Cek koneksinya dengan:
+
+```bash
+php artisan acc:test
+```
+
+## Cara kerja
+
+- Event ditulis ke spool di `storage/acc` (satu baris JSON per event, append dengan lock), jadi request tidak pernah menunggu jaringan.
+- `acc:flush` mengirim spool dalam batch gzip (maks. 500 event per batch), menjumlahkan hit route per route per jam (histogram durasi), mengirim heartbeat, lalu memperbarui config dari ACC ke cache.
+- Error dikirim langsung setelah response terkirim (`ACC_SEND_ERRORS_IMMEDIATELY`, default aktif). Jika gagal, error tetap menunggu di spool.
+- Jika ACC mati, event tetap di spool dan dikirim ulang pada flush berikutnya. Batas spool diatur lewat `ACC_SPOOL_MAX_BYTES` (default 20 MB per file). Event yang melewati batas itu dibuang.
+- Scrubbing: nilai dari key yang mengandung kata di `acc.scrub` (password, token, cookie, authorization, dll.) diganti `[filtered]`, baik di input, header, query string, maupun properti aktivitas. Stack trace dikirim tanpa argumen fungsi. ACC menjalankan scrubbing yang sama sekali lagi di server.
+
+## Event kustom
+
+```php
+use Acc\Agent\Facades\Acc;
+
+Acc::activity('order.paid', ['order_id' => $order->id, 'amount' => $order->total]);
+```
+
+Nama event: huruf, angka, dan `._:-`, maksimal 100 karakter.
+
+## Konfigurasi
+
+Lihat `config/acc.php`. Opsi yang bisa dimatikan: `record.errors`, `record.auth`, `record.routes`. Agent bisa dimatikan seluruhnya dengan `ACC_ENABLED=false`.
+
+## Pengembangan
+
+```bash
+composer install
+vendor/bin/phpunit
+```
