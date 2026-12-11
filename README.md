@@ -51,3 +51,7 @@ Lihat `config/acc.php`. Opsi yang bisa dimatikan: `record.errors`, `record.auth`
 composer install
 vendor/bin/phpunit
 ```
+
+## Kontrak dengan ACC
+
+Package ini berbicara dengan ACC hanya lewat API ingest (`POST /api/ingest/v1/batch`, `GET /api/ingest/v1/config`), yang dijelaskan di `docs/PLAN.md` bagian 6 pada repository ACC. Batas bucket histogram durasi (`Agent::DURATION_BUCKETS`) harus sama dengan `ingest.DurationBuckets` di ACC. ACC menolak event `route_agg` yang jumlah bucket-nya berbeda.
