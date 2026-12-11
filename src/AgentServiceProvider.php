@@ -4,7 +4,9 @@ namespace Acc\Agent;
 
 use Acc\Agent\Commands\FlushCommand;
 use Acc\Agent\Commands\InstallCommand;
+use Acc\Agent\Commands\SyncConfigCommand;
 use Acc\Agent\Commands\TestCommand;
+use Acc\Agent\Http\ApplyControl;
 use Acc\Agent\Http\RecordRoute;
 use Acc\Agent\Listeners\RecordAuthEvents;
 use Illuminate\Console\Scheduling\Schedule;
@@ -27,6 +29,10 @@ class AgentServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(Scrubber::class, fn ($app) => new Scrubber($app['config']['acc.scrub']));
         $this->app->singleton(Transport::class, fn ($app) => new Transport($app->make(Factory::class), $app['config']['acc']));
+        $this->app->singleton(RemoteConfig::class, fn ($app) => new RemoteConfig(
+            $app->make(Transport::class),
+            $app->make('cache.store'),
+        ));
         $this->app->singleton(Agent::class, fn ($app) => new Agent(
             $app,
             $app->make(Spool::class),
@@ -39,14 +45,22 @@ class AgentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->publishes([__DIR__.'/../config/acc.php' => config_path('acc.php')], 'acc-config');
+        $this->loadViewsFrom(resource_path('views/vendor/acc'), 'acc');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, TestCommand::class, FlushCommand::class]);
+            $this->commands([InstallCommand::class, TestCommand::class, FlushCommand::class, SyncConfigCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('acc:flush')->everyMinute()->withoutOverlapping(5)->runInBackground();
+            $schedule->command('acc:sync-config')->everyThirtySeconds()->withoutOverlapping(1);
         });
+
+        // Maintenance and redirects keep working from the cached config even
+        // with recording turned off.
+        if ($this->app['config']['acc.control.enabled'] && $this->app->bound(Kernel::class)) {
+            $this->app->make(Kernel::class)->prependMiddleware(ApplyControl::class);
+        }
 
         $config = $this->app['config']['acc'];
         if (! $config['enabled']) {

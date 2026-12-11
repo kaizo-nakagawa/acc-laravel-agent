@@ -17,7 +17,7 @@ ACC_TOKEN=acc_xxxxxxxx
 ACC_RELEASE=${SOURCE_COMMIT}   # opsional: commit SHA atau tag yang dideploy
 ```
 
-Scheduler harus berjalan (`schedule:run` lewat cron, atau `schedule:work`). Package mendaftarkan `acc:flush` setiap menit. Cek koneksinya dengan:
+Scheduler harus berjalan (`schedule:run` lewat cron, atau `schedule:work`). Package mendaftarkan `acc:flush` setiap menit dan `acc:sync-config` setiap 30 detik. Cek koneksinya dengan:
 
 ```bash
 php artisan acc:test
@@ -26,10 +26,22 @@ php artisan acc:test
 ## Cara kerja
 
 - Event ditulis ke spool di `storage/acc` (satu baris JSON per event, append dengan lock), jadi request tidak pernah menunggu jaringan.
-- `acc:flush` mengirim spool dalam batch gzip (maks. 500 event per batch), menjumlahkan hit route per route per jam (histogram durasi), mengirim heartbeat, lalu memperbarui config dari ACC ke cache.
+- `acc:flush` mengirim spool dalam batch gzip (maks. 500 event per batch), menjumlahkan hit route per route per jam (histogram durasi), lalu mengirim heartbeat.
 - Error dikirim langsung setelah response terkirim (`ACC_SEND_ERRORS_IMMEDIATELY`, default aktif). Jika gagal, error tetap menunggu di spool.
 - Jika ACC mati, event tetap di spool dan dikirim ulang pada flush berikutnya. Batas spool diatur lewat `ACC_SPOOL_MAX_BYTES` (default 20 MB per file). Event yang melewati batas itu dibuang.
 - Scrubbing: nilai dari key yang mengandung kata di `acc.scrub` (password, token, cookie, authorization, dll.) diganti `[filtered]`, baik di input, header, query string, maupun properti aktivitas. Stack trace dikirim tanpa argumen fungsi. ACC menjalankan scrubbing yang sama sekali lagi di server.
+
+## Maintenance dan redirect
+
+Maintenance mode dan redirect diatur dari ACC (halaman aplikasi → tab Kontrol, atau maintenance massal di halaman grup).
+
+- `acc:sync-config` menarik config tiap 30 detik dengan `If-None-Match`, lalu menyimpannya di cache (`acc:config`). Perubahan di ACC berlaku dalam 30 detik, tanpa deploy ulang.
+- Middleware global `ApplyControl` membaca config dari cache, sehingga request tidak pernah menunggu ACC. Jika ACC mati, pengaturan terakhir tetap berlaku.
+- Maintenance mengembalikan 503 dengan header `Retry-After`, berupa halaman HTML, atau JSON `{"message": ...}` untuk request JSON. Untuk memakai tampilan sendiri, buat `resources/views/vendor/acc/maintenance.blade.php` (variabel `$message` dan `$retryAfter`).
+- Redirect mengembalikan 302 atau 307 ke URL tujuan.
+- Tim tetap bisa masuk lewat link bypass dari ACC (`?acc_bypass=…`). Link ini memasang cookie `acc_bypass` selama 12 jam, dan cookie itu juga melewati redirect.
+- Path yang tidak boleh diblokir, misalnya health check, ditulis di `acc.control.except` sebagai pola `Request::is` (contoh `['up', 'api/health']`). Untuk mematikan fitur ini, set `ACC_CONTROL=false`.
+- Cache harus dipakai bersama oleh semua proses aplikasi (database atau redis, bukan `array`), supaya config dari scheduler terbaca oleh web server.
 
 ## Event kustom
 
@@ -43,7 +55,7 @@ Nama event: huruf, angka, dan `._:-`, maksimal 100 karakter.
 
 ## Konfigurasi
 
-Lihat `config/acc.php`. Opsi yang bisa dimatikan: `record.errors`, `record.auth`, `record.routes`. Agent bisa dimatikan seluruhnya dengan `ACC_ENABLED=false`.
+Lihat `config/acc.php`. Opsi yang bisa dimatikan: `record.errors`, `record.auth`, `record.routes`, `control.enabled`. Agent bisa dimatikan seluruhnya dengan `ACC_ENABLED=false`.
 
 ## Pengembangan
 

@@ -55,6 +55,16 @@ return [
     ],
 
     /*
+    | Maintenance mode and redirects switched on in ACC. acc:sync-config pulls
+    | them every 30 seconds through the scheduler. Paths in "except" (as
+    | Request::is patterns) are never blocked, such as a health check.
+    */
+    'control' => [
+        'enabled' => env('ACC_CONTROL', true),
+        'except' => [],
+    ],
+
+    /*
     | The user attribute to report as the user's name.
     */
     'user_name_attribute' => 'name',

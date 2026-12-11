@@ -18,7 +18,7 @@ class InstallCommand extends Command
         $this->components->bulletList([
             'Add to .env: ACC_ENDPOINT=https://acc.example.co.id and ACC_TOKEN=acc_… (from the application page in ACC).',
             'Optionally set ACC_RELEASE to the deployed commit SHA or tag.',
-            'Make sure the scheduler runs (php artisan schedule:work, or cron with schedule:run): acc:flush runs every minute.',
+            'Make sure the scheduler runs (php artisan schedule:work, or cron with schedule:run): acc:flush runs every minute and acc:sync-config every 30 seconds.',
             'Run php artisan acc:test to check the connection.',
         ]);
 
