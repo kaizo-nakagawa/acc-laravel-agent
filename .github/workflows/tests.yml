@@ -27,6 +27,10 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+      # Laravel 11 no longer gets security patches, so every 11.x release is
+      # flagged by Composer's audit. Allow it to be installed for this check.
+      - if: startsWith(matrix.testbench, '^9')
+        run: composer config audit.block-insecure false
       - run: composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
       - run: composer update --prefer-dist --no-interaction --no-progress
       - run: vendor/bin/phpunit
