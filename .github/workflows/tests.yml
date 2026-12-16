@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # testbench 9 = Laravel 11, 10 = Laravel 12, 11 = Laravel 13 (needs PHP 8.3+)
+          - { php: '8.2', testbench: '^9.0' }
+          - { php: '8.3', testbench: '^9.0' }
+          - { php: '8.2', testbench: '^10.0' }
+          - { php: '8.3', testbench: '^10.0' }
+          - { php: '8.4', testbench: '^10.0' }
+          - { php: '8.3', testbench: '^11.0' }
+          - { php: '8.4', testbench: '^11.0' }
+    name: PHP ${{ matrix.php }} / testbench ${{ matrix.testbench }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: vendor/bin/phpunit

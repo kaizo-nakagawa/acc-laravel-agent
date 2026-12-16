@@ -156,7 +156,7 @@ class Agent
         $unsent = [];
         foreach (array_chunk($events, self::BATCH_SIZE) as $batch) {
             if ($unsent !== []) {
-                array_push($unsent, ...$batch);
+                array_push($unsent, ...array_filter($batch, fn ($e) => $e['type'] !== 'heartbeat'));
 
                 continue;
             }

@@ -4,10 +4,22 @@ Mengirim error, aktivitas (login/logout/gagal login + event kustom), statistik r
 
 ## Pemasangan
 
+Package ini privat dan dipasang langsung dari repository GitHub-nya, bukan dari Packagist. Tambahkan repository di `composer.json` aplikasi:
+
+```json
+"repositories": [
+    { "type": "vcs", "url": "git@github.com:kaizo-nakagawa/acc-laravel-agent.git" }
+]
+```
+
+Lalu pasang. Untuk versi rilis, pakai tag (`^0.1`); untuk mengikuti `main`, pakai `dev-main`.
+
 ```bash
-composer require acc/laravel-agent
+composer require acc/laravel-agent:^0.1
 php artisan acc:install
 ```
+
+Composer perlu akses baca ke repository itu. Di mesin developer, SSH key GitHub sudah cukup. Di server atau CI, pakai deploy key (SSH) atau token fine-grained read-only dengan `composer config --global github-oauth.github.com <token>`. Jangan menulis token di `composer.json` atau di repository aplikasi.
 
 Isi `.env`. Tokennya dibuat di ACC: halaman aplikasi → Environment → ikon kunci (Token agent).
 
@@ -56,6 +68,15 @@ Nama event: huruf, angka, dan `._:-`, maksimal 100 karakter.
 ## Konfigurasi
 
 Lihat `config/acc.php`. Opsi yang bisa dimatikan: `record.errors`, `record.auth`, `record.routes`, `control.enabled`. Agent bisa dimatikan seluruhnya dengan `ACC_ENABLED=false`.
+
+## Rilis
+
+Ubah `CHANGELOG.md`, pastikan `vendor/bin/phpunit` hijau dan CI lolos, lalu beri tag semver. Composer membaca versi dari tag, jadi `composer.json` tidak memakai field `version`.
+
+```bash
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin main v0.1.0
+```
 
 ## Pengembangan
 

@@ -2,6 +2,11 @@
     "name": "acc/laravel-agent",
     "description": "Reports errors, activity, route statistics, and heartbeats from a Laravel application to Apps Command Center.",
     "type": "library",
+    "keywords": [
+        "laravel",
+        "monitoring",
+        "acc"
+    ],
     "license": "proprietary",
     "require": {
         "php": "^8.2",
@@ -37,5 +42,8 @@
         "test": "phpunit"
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    }
 }

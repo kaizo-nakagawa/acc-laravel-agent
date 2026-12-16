@@ -114,8 +114,23 @@ class Spool
             return;
         }
 
-        $lines = array_map(fn (array $e) => json_encode($e, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), $events);
-        file_put_contents($this->path.'/retry.'.bin2hex(random_bytes(6)).'.sending', implode("\n", $lines)."\n", LOCK_EX);
+        // The size limit also covers events waiting for a retry, or a long ACC
+        // outage would fill the disk. The oldest events go first.
+        $lines = [];
+        $bytes = 0;
+        foreach (array_reverse($events) as $event) {
+            $json = json_encode($event, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            $bytes += strlen((string) $json) + 1;
+            if ($json === false || $bytes > $this->maxBytes) {
+                break;
+            }
+            $lines[] = $json;
+        }
+        if ($lines === []) {
+            return;
+        }
+
+        file_put_contents($this->path.'/retry.'.bin2hex(random_bytes(6)).'.sending', implode("\n", array_reverse($lines))."\n", LOCK_EX);
     }
 
     /**
