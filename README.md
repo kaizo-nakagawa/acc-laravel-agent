@@ -12,10 +12,10 @@ Package ini belum ada di Packagist, jadi dipasang langsung dari repository GitHu
 ]
 ```
 
-Lalu pasang. Untuk versi rilis, pakai tag (`^0.1`); untuk mengikuti `main`, pakai `dev-main`.
+Lalu pasang. Untuk versi rilis, pakai tag (`^0.2`); untuk mengikuti `main`, pakai `dev-main`.
 
 ```bash
-composer require acc/laravel-agent:^0.1
+composer require acc/laravel-agent:^0.2
 php artisan acc:install
 ```
 
