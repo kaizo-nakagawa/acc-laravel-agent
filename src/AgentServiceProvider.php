@@ -56,8 +56,8 @@ class AgentServiceProvider extends ServiceProvider
             $schedule->command('acc:sync-config')->everyThirtySeconds()->withoutOverlapping(1);
         });
 
-        // Maintenance and redirects keep working from the cached config even
-        // with recording turned off.
+        // Maintenance keeps working from the cached config even with
+        // recording turned off.
         if ($this->app['config']['acc.control.enabled'] && $this->app->bound(Kernel::class)) {
             $this->app->make(Kernel::class)->prependMiddleware(ApplyControl::class);
         }

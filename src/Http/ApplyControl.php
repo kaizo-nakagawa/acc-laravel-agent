@@ -10,9 +10,8 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Applies the maintenance mode and redirect switched on in ACC. Visiting any
- * page with ?acc_bypass=<secret> from ACC sets a cookie that lets the team
- * through both.
+ * Applies the maintenance mode switched on in ACC. Visiting any page with
+ * ?acc_bypass=<secret> from ACC sets a cookie that lets the team through.
  */
 class ApplyControl
 {
@@ -26,10 +25,8 @@ class ApplyControl
     {
         $config = $this->config->get();
         $maintenance = $config['maintenance'] ?? [];
-        $redirect = $config['redirect'] ?? [];
-        $active = ! empty($maintenance['enabled']) || ! empty($redirect['enabled']);
 
-        if (! $active || $this->excepted($request)) {
+        if (empty($maintenance['enabled']) || $this->excepted($request)) {
             return $next($request);
         }
 
@@ -39,12 +36,6 @@ class ApplyControl
         }
         if ($hash !== '' && hash_equals($hash, (string) $request->cookies->get(self::BYPASS_COOKIE))) {
             return $next($request);
-        }
-
-        if (! empty($redirect['enabled']) && ! empty($redirect['url'])) {
-            $status = in_array((int) ($redirect['status'] ?? 302), [302, 307], true) ? (int) $redirect['status'] : 302;
-
-            return new RedirectResponse($redirect['url'], $status);
         }
 
         return $this->maintenance($request, $maintenance);

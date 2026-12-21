@@ -18,14 +18,13 @@ class ControlTest extends TestCase
         $router->get('/up', fn () => 'up');
     }
 
-    private function control(array $maintenance = [], array $redirect = []): void
+    private function control(array $maintenance = []): void
     {
         Cache::forever(RemoteConfig::KEY, [
             'version' => 2,
             'maintenance' => $maintenance + [
                 'enabled' => false, 'message' => '', 'retry_after' => 60, 'bypass_hash' => hash('sha256', self::SECRET),
             ],
-            'redirect' => $redirect + ['enabled' => false, 'url' => '', 'status' => 302],
         ]);
     }
 
@@ -58,11 +57,14 @@ class ControlTest extends TestCase
         $this->withUnencryptedCookie('acc_bypass', $cookie->getValue())->get('/orders')->assertOk();
     }
 
-    public function test_redirects_send_visitors_to_the_new_url(): void
+    public function test_a_redirect_in_the_config_is_ignored(): void
     {
-        $this->control(redirect: ['enabled' => true, 'url' => 'https://new.example.com', 'status' => 307]);
+        Cache::forever(RemoteConfig::KEY, [
+            'version' => 2,
+            'redirect' => ['enabled' => true, 'url' => 'https://new.example.com', 'status' => 307],
+        ]);
 
-        $this->get('/orders')->assertStatus(307)->assertHeader('Location', 'https://new.example.com');
+        $this->get('/orders')->assertOk()->assertSee('orders');
     }
 
     public function test_excepted_paths_are_never_blocked(): void

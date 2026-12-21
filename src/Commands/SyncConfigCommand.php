@@ -11,7 +11,7 @@ class SyncConfigCommand extends Command
 {
     protected $signature = 'acc:sync-config';
 
-    protected $description = 'Download the maintenance and redirect settings from ACC when they changed';
+    protected $description = 'Download the maintenance settings from ACC when they changed';
 
     public function handle(Agent $agent, RemoteConfig $config): int
     {

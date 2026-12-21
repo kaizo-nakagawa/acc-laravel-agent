@@ -55,8 +55,8 @@ return [
     ],
 
     /*
-    | Maintenance mode and redirects switched on in ACC. acc:sync-config pulls
-    | them every 30 seconds through the scheduler. Paths in "except" (as
+    | Maintenance mode switched on in ACC. acc:sync-config pulls it every
+    | 30 seconds through the scheduler. Paths in "except" (as
     | Request::is patterns) are never blocked, such as a health check.
     */
     'control' => [

@@ -4,11 +4,11 @@ Mengirim error, aktivitas (login/logout/gagal login + event kustom), statistik r
 
 ## Pemasangan
 
-Package ini privat dan dipasang langsung dari repository GitHub-nya, bukan dari Packagist. Tambahkan repository di `composer.json` aplikasi:
+Package ini belum ada di Packagist, jadi dipasang langsung dari repository GitHub publiknya. Tambahkan repository di `composer.json` aplikasi:
 
 ```json
 "repositories": [
-    { "type": "vcs", "url": "git@github.com:kaizo-nakagawa/acc-laravel-agent.git" }
+    { "type": "vcs", "url": "https://github.com/kaizo-nakagawa/acc-laravel-agent" }
 ]
 ```
 
@@ -19,7 +19,7 @@ composer require acc/laravel-agent:^0.1
 php artisan acc:install
 ```
 
-Composer perlu akses baca ke repository itu. Di mesin developer, SSH key GitHub sudah cukup. Di server atau CI, pakai deploy key (SSH) atau token fine-grained read-only dengan `composer config --global github-oauth.github.com <token>`. Jangan menulis token di `composer.json` atau di repository aplikasi.
+Repository ini publik, jadi Composer tidak perlu SSH key, deploy key, atau token untuk mengunduhnya.
 
 Isi `.env`. Tokennya dibuat di ACC: halaman aplikasi → Environment → ikon kunci (Token agent).
 
@@ -43,15 +43,14 @@ php artisan acc:test
 - Jika ACC mati, event tetap di spool dan dikirim ulang pada flush berikutnya. Batas spool diatur lewat `ACC_SPOOL_MAX_BYTES` (default 20 MB per file). Event yang melewati batas itu dibuang.
 - Scrubbing: nilai dari key yang mengandung kata di `acc.scrub` (password, token, cookie, authorization, dll.) diganti `[filtered]`, baik di input, header, query string, maupun properti aktivitas. Stack trace dikirim tanpa argumen fungsi. ACC menjalankan scrubbing yang sama sekali lagi di server.
 
-## Maintenance dan redirect
+## Maintenance
 
-Maintenance mode dan redirect diatur dari ACC (halaman aplikasi → tab Kontrol, atau maintenance massal di halaman grup).
+Maintenance mode diatur dari ACC (halaman aplikasi → tab Kontrol, atau maintenance massal di halaman grup).
 
 - `acc:sync-config` menarik config tiap 30 detik dengan `If-None-Match`, lalu menyimpannya di cache (`acc:config`). Perubahan di ACC berlaku dalam 30 detik, tanpa deploy ulang.
 - Middleware global `ApplyControl` membaca config dari cache, sehingga request tidak pernah menunggu ACC. Jika ACC mati, pengaturan terakhir tetap berlaku.
 - Maintenance mengembalikan 503 dengan header `Retry-After`, berupa halaman HTML, atau JSON `{"message": ...}` untuk request JSON. Untuk memakai tampilan sendiri, buat `resources/views/vendor/acc/maintenance.blade.php` (variabel `$message` dan `$retryAfter`).
-- Redirect mengembalikan 302 atau 307 ke URL tujuan.
-- Tim tetap bisa masuk lewat link bypass dari ACC (`?acc_bypass=…`). Link ini memasang cookie `acc_bypass` selama 12 jam, dan cookie itu juga melewati redirect.
+- Tim tetap bisa masuk lewat link bypass dari ACC (`?acc_bypass=…`). Link ini memasang cookie `acc_bypass` selama 12 jam.
 - Path yang tidak boleh diblokir, misalnya health check, ditulis di `acc.control.except` sebagai pola `Request::is` (contoh `['up', 'api/health']`). Untuk mematikan fitur ini, set `ACC_CONTROL=false`.
 - Cache harus dipakai bersama oleh semua proses aplikasi (database atau redis, bukan `array`), supaya config dari scheduler terbaca oleh web server.
 
@@ -88,3 +87,7 @@ vendor/bin/phpunit
 ## Kontrak dengan ACC
 
 Package ini berbicara dengan ACC hanya lewat API ingest (`POST /api/ingest/v1/batch`, `GET /api/ingest/v1/config`), yang dijelaskan di `docs/PLAN.md` bagian 6 pada repository ACC. Batas bucket histogram durasi (`Agent::DURATION_BUCKETS`) harus sama dengan `ingest.DurationBuckets` di ACC. ACC menolak event `route_agg` yang jumlah bucket-nya berbeda.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
