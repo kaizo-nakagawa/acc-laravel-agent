@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Fitur redirect dari ACC dihapus. `ApplyControl` sekarang hanya menjalankan maintenance mode; pengaturan `redirect` di config ACC diabaikan.
 - Repository sekarang publik: README memakai URL HTTPS dan tidak lagi membahas akses privat.
